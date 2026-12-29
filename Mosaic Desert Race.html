@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mosaic Desert Race</title>
+<meta name="claude:search" content="A Grade 4 maths classroom race about combining 2D shapes and tessellation. Groups compete against a bot on one teacher screen. Colourful animal race with a shape gap tester.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef3fb;--card:#fff;--ink:#14244a;--blue:#1d4fa8;--teal:#12857e;--gold:#f2b134;--red:#b93a36;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e1730;--card:#18254a;--ink:#eef3fb;--blue:#3a6fd0}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e1730;--card:#18254a;--ink:#eef3fb;--blue:#3a6fd0}
+body{margin:0;background:var(--bg);color:var(--ink);font:clamp(17px,1.6vw,24px)/1.45 'Atkinson Hyperlegible',sans-serif}
+main{max-width:1100px;margin:auto;padding:16px}
+h1,h2{font-family:'Baloo 2',sans-serif;line-height:1.2;margin:.3em 0}
+h1{font-size:2.6em;color:var(--blue)}
+button,select{font:inherit;border:2px solid var(--blue);border-radius:10px;background:var(--card);color:var(--ink);padding:.45em .9em;cursor:pointer}
+button.go,.on{background:var(--blue);color:#fff}
+button.right{background:var(--teal);color:#fff;border-color:var(--teal)}
+button.wrong{background:var(--red);color:#fff;border-color:var(--red)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;align-items:center}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.panel{background:var(--card);border-radius:18px;padding:16px;margin:10px 0}
+svg{display:block;margin:auto;max-width:100%;height:180px}
+#mosaic{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+#mosaic i{aspect-ratio:1;background:var(--card);border:2px dashed var(--blue);border-radius:4px;transition:.5s}
+#mosaic i.laid{border-style:solid;border-color:var(--gold);background:conic-gradient(var(--teal) 25%,var(--gold) 0 50%,var(--blue) 0 75%,var(--gold) 0)}
+details{margin-top:24px}li{margin-bottom:.6em}
+.lane{display:flex;gap:8px;align-items:center}.lane b{width:6.5em;font-size:.85em}.road{position:relative;flex:1;height:1.7em;border-bottom:3px dashed currentColor}.road span{position:absolute;transition:left .8s;font-size:1.3em}.road em{position:absolute;right:0}.bar{height:14px;border:2px solid currentColor;border-radius:9px}.bar i{display:block;height:100%;background:#e0487a;transition:width 1s linear}button:disabled{opacity:.45}
+</style></head><body><main id="app"></main>
+<script>
+const P=(pts,c)=>`<polygon points="${pts}" fill="${c}" stroke="#14244a" stroke-width="2"/>`;
+const S=(h,v='0 0 200 140')=>`<svg viewBox="${v}">${h}</svg>`;
+const A='#12857e',B='#f2b134',C='#3a6fd0';
+// q: question, o: options, a: answer index, e: explanation, k: indicator, t: teacher prompt, pic, test
+const Q=[
+{q:'Which sentence describes a tessellation?',o:['Shapes that overlap to make a pattern','Repeated shapes with no gaps and no overlaps','Any pattern with many colours'],a:1,e:'A tessellation covers a surface with repeated shapes, leaving no gaps and no overlaps.',k:'K · Easy',t:'Where have you seen this on a floor or wall?',test:4},
+{q:'Which shape will NOT tessellate by itself?',o:['Square','Equilateral triangle','Circle'],a:2,e:'Circles touch only at points on their curves, so gaps are left between them.',k:'K · Easy',t:'Where do you see the gaps?',test:0},
+{q:'In this mosaic piece, how many rhombuses make one hexagon?',o:['3','4','6'],a:0,e:'Three rhombuses fit around the centre to make a hexagon.',k:'K · Easy',t:'Point to each rhombus.',pic:S(P('100,70 48,40 100,10 152,40',B)+P('100,70 152,40 152,100 100,130',A)+P('100,70 100,130 48,100 48,40',C))},
+{q:'Two identical squares are joined along one whole side. What is the new shape?',o:['A bigger square','A rectangle','A hexagon'],a:1,e:'It has 4 sides and 4 right angles. It is twice as long as it is wide, so it is a rectangle and not a square.',k:'U · Easy',t:'What happened to the two sides that were joined?',pic:S(P('30,40 90,40 90,100 30,100',A)+P('110,40 170,40 170,100 110,100',B))},
+{q:'A triangle is joined to the top of a square. Their sides are the same length. How many sides and vertices does the new shape have?',o:['7 sides, 7 vertices','4 sides, 4 vertices','5 sides, 5 vertices'],a:2,e:'The joined side is inside the shape, so we do not count it. There are 5 sides and 5 vertices.',k:'U · Medium',t:'Trace the outside with your finger while we count.',pic:S(P('65,62 135,62 135,132 65,132',C)+P('65,62 100,1.4 135,62',B))},
+{q:'Two identical equilateral triangles are joined along one side. Which is true about the new shape?',o:['4 equal sides and no right angles','6 equal sides','4 equal sides and 4 right angles'],a:0,e:'The new shape is a rhombus: 4 equal sides, 4 vertices and no right angles.',k:'U · Medium',t:'Compare it with a square. What is the same and what is different?',pic:S(P('60,70 100,1 140,70',A)+P('60,70 140,70 100,139',B))},
+{q:'You have two identical right-angled triangles like these. Which shape can you NOT make by joining matching sides?',o:['Rectangle','Parallelogram','Bigger triangle','Regular hexagon'],a:3,e:'Two triangles joined along one side make at most 4 sides, so a 6-sided shape is impossible.',k:'D · Medium',t:'Show with your hands which sides you would join for each shape.',pic:S(P('20,110 90,110 20,30',A)+P('110,110 180,110 110,30',B))},
+{q:'Do regular hexagons tessellate? Choose the best reason.',o:['No, they have too many sides','Yes, the corners fit around a point exactly','Yes, because every shape tessellates'],a:1,e:'Three hexagon corners meet at one point with no gap and no overlap.',k:'D · Medium',t:'What happens at the corner where the shapes meet?',test:6},
+{q:'Aisha says, “Regular pentagons tessellate because all their sides are equal.” Is she correct?',o:['Yes, equal sides always tessellate','No, the corners leave a gap or overlap','No, pentagons have curved sides'],a:1,e:'Three corners leave a gap. A fourth pentagon would overlap. Equal sides are not enough.',k:'D · Challenge',t:'How could you convince Aisha?',test:5},
+{q:'Two identical right-angled triangles make a rectangle. Can many of these triangles tessellate?',o:['Yes, pair them into rectangles that cover the floor','No, triangles always leave gaps','Only if they overlap'],a:0,e:'Each pair makes a rectangle. Rectangles fit edge to edge with no gaps or overlaps.',k:'D · Challenge',t:'Sketch how four rectangles would look.',pic:S([0,1,2,3].map(i=>{const x=20+i%2*80,y=20+(i>>1)*50;return P(`${x},${y} ${x+80},${y} ${x},${y+50}`,A)+P(`${x+80},${y} ${x+80},${y+50} ${x},${y+50}`,B)}).join(''))}
+];
+let n=4,i=0,sc=[],done=false,pick=null,ok=[],why=false,started=false;
+const app=document.getElementById('app');
+function gapTest(s){
+ if(!s)return S([[70,45],[130,45],[100,97]].map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="30" fill="${B}"/>`).join(''));
+ const it=180-360/s,L={4:55,6:38,5:40}[s];let h='';
+ for(let k=0;k<Math.floor(360/it+1e-6);k++){let x=0,y=0,d=k*it,p=[];for(let j=0;j<s;j++){p.push(x.toFixed(1)+','+y.toFixed(1));x+=L*Math.cos(d*Math.PI/180);y+=L*Math.sin(d*Math.PI/180);d+=360/s}h+=P(p.join(' '),[A,B,C][k%3])}
+ return S(h+'<circle r="4" fill="#b93a36"/>','-80 -80 160 160')}
+const TITLE='Mosaic Desert Race',STORY='Race your camel to the mosaic palace before Robo Bot gets there!',RIDE=['🐪','🐎','🦌','🐢','🐇','🐈','🦅','🐬'];
+const INFO='<b>4Gg.01</b> Combining shapes, properties and tessellation. Use in Group Practice after the Mini Lesson.';
+const keyText=q=>q.o[q.a]+'.';
+const after=q=>q.test!==undefined?gapTest(q.test):'';
+const clearSel=()=>{};
+const body=q=>(q.pic||'')+`<div class="opts">${q.o.map((o,j)=>`<button class="${done&&j==q.a?'right':''}" ${done||cur===null?'disabled':''} onclick="result(${j}==Q[i].a)">${'ABCD'[j]}. ${o}</button>`).join('')}</div>`;
+let pos=[],bot=0,cur=null,lock=[],t=0,T=60,timer=null,lvl=60,msg='',ac;
+const GOAL=5;
+function beep(f,d=.15){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+const winner=()=>bot>=GOAL||pos.some(p=>p>=GOAL);
+function track(){const lane=(name,icon,p)=>`<div class="lane"><b>${name}</b><div class="road"><span style="left:${p/GOAL*92}%">${icon}</span><em>🏁</em></div></div>`;
+ return `<div class="panel">${lane('Robo Bot','🤖',bot)}${pos.map((p,g)=>lane('Group '+(g+1),RIDE[g],p)).join('')}</div>`}
+function draw(){
+ if(!started){app.innerHTML=`<h1>${TITLE}</h1><p>${STORY}</p><div class="panel"><p>Think fast, but check carefully. A wrong answer locks your group.</p><div class="row"><label>Groups <select id="g">${[2,3,4,5,6,7,8].map(v=>`<option ${v==n?'selected':''}>${v}</option>`).join('')}</select></label><label>Bot speed <select id="l">${[[90,'Slow'],[60,'Medium'],[40,'Fast']].map(v=>`<option value="${v[0]}" ${v[0]==lvl?'selected':''}>${v[1]}</option>`).join('')}</select></label><button class="go" onclick="start()">Start the race</button></div></div>`;return}
+ if(i>=Q.length||(winner()&&!done)){const m=Math.max(bot,...pos),w=pos.map((p,g)=>p==m?'Group '+(g+1):'').filter(Boolean);if(bot==m)w.push('Robo Bot');
+  app.innerHTML=`<h1>🏆 ${w.join(' and ')} ${w.length>1?'tie':'wins'}!</h1>${track()}<p>Tell your partner one strategy that helped you.</p><button class="go" onclick="restart()">Race again</button>`;return}
+ const q=Q[i];
+ app.innerHTML=`${track()}<p>Challenge ${i+1} of 10</p><div class="bar"><i id="bar" style="width:${100*t/T}%"></i></div><p id="sec">🤖 ${t} seconds</p>
+ ${done?'':`<div class="row">${pos.map((_,g)=>`<button class="${cur===g?'on':''}" ${lock[g]||cur!==null?'disabled':''} onclick="buzz(${g})">${RIDE[g]} Group ${g+1}${lock[g]?' ✖':''}</button>`).join('')}</div>`}
+ <p aria-live="polite"><b>${done?msg:cur===null?msg||'Who is first?':'Group '+(cur+1)+', give your answer!'}</b></p>
+ <div class="panel"><h2>${q.q}</h2>${body(q)}</div>
+ ${done?`<div class="panel"><p>${q.e}</p>${after(q)}<button class="go" onclick="next()">${winner()||i==9?'See the winner':'Next challenge'}</button></div>`:''}<button onclick="restart()">Restart</button>`}
+function tick(){if(done||cur!==null)return;t--;const b=document.getElementById('bar');if(b&&b.style){b.style.width=100*t/T+'%';document.getElementById('sec').textContent='🤖 '+t+' seconds'}if(t<=5&&t>0)beep(440,.08);if(t<=0){botMove('Time is up! Robo Bot moves.');draw()}}
+function run(){clearInterval(timer);T=t=Math.round(lvl*(Q[i].s&&!Q[i].type?1.5:1));timer=setInterval(tick,1000)}
+function stop(){clearInterval(timer)}
+function botMove(m){bot++;done=true;cur=null;msg=m;stop();beep(180,.4)}
+function buzz(g){if(done||lock[g]||cur!==null||g>=n)return;cur=g;msg='';beep(660);draw()}
+function result(good){if(done||cur===null)return;const g=cur;
+ if(good){pos[g]++;done=true;msg='Correct! Group '+(g+1)+' races ahead.';stop();beep(880,.3);cur=null}
+ else{lock[g]=true;cur=null;clearSel();beep(200,.3);if(lock.filter(Boolean).length==n)botMove('No group got it. Robo Bot moves.');else msg='Not yet, Group '+(g+1)+'. Who is next?'}draw()}
+function start(){n=+document.getElementById('g').value;lvl=+document.getElementById('l').value;pos=Array(n).fill(0);bot=0;i=0;started=true;fresh();run();draw()}
+function fresh(){done=false;cur=null;lock=[];msg='';clearSel()}
+function next(){if(winner())done=false;else{i++;fresh();if(i<Q.length)run()}draw();scrollTo(0,0)}
+function restart(){stop();started=false;fresh();i=0;bot=0;pos=[];draw()}
+document.onkeydown=e=>{if(started&&e.target.tagName!='SELECT'&&+e.key>0)buzz(e.key-1)};
+draw();
+</script></body></html>
